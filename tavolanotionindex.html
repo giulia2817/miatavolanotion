@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Mia Tavola Avanzata</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        :root {
+            --cream: #F5F0E8;
+            --warm-white: #FDFAF4;
+            --ink: #1C1810;
+            --terracotta: #C4623A;
+            --sage: #7A9E7E;
+            --slate: #6B7B8D;
+            --border: rgba(28,24,16,0.1);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--cream);
+            font-family: 'DM Sans', sans-serif;
+            padding: 40px 20px;
+            color: var(--ink);
+            background-image: radial-gradient(circle at 10% 20%, rgba(196,98,58,0.04) 0%, transparent 50%);
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 40px; }
+        header h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; }
+        header em { color: var(--terracotta); font-style: italic; }
+
+        /* Controlli */
+        .controls {
+            background: var(--warm-white);
+            padding: 20px;
+            border-radius: 16px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            align-items: center;
+        }
+
+        .controls input, .controls select {
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            background: white;
+        }
+
+        .btn {
+            background: var(--terracotta);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        /* Board */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--warm-white);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.03);
+            border-top: 5px solid var(--slate);
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.3s;
+            cursor: default;
+        }
+
+        /* Handle per il trascinamento delle schede */
+        .card-drag-handle {
+            cursor: grab;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #ddd;
+            font-size: 12px;
+        }
+
+        .card:active { cursor: grabbing; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title-box { display: flex; align-items: center; gap: 10px; }
+        .card-icon { font-size: 1.5rem; }
+        .card-title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.2rem; }
+
+        .btn-del-cat { 
+            background: none; border: none; color: #ccc; cursor: pointer; font-size: 0.75rem;
+        }
+        .btn-del-cat:hover { color: #e74c3c; }
+
+        /* Task List */
+        .items { list-style: none; margin-bottom: 20px; flex-grow: 1; min-height: 20px; }
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.02);
+            cursor: grab;
+        }
+
+        .item:active { cursor: grabbing; }
+
+        .checkbox {
+            width: 20px; height: 20px; border: 2px solid #ddd;
+            border-radius: 6px; display: flex; align-items: center; justify-content: center;
+            transition: 0.2s; font-size: 12px; color: white; cursor: pointer;
+        }
+
+        .item.done .checkbox { background: var(--sage); border-color: var(--sage); }
+        .item.done .item-text { text-decoration: line-through; color: #aaa; }
+        .item-text { font-size: 0.95rem; flex-grow: 1; }
+
+        .btn-del-task {
+            background: none; border: none; color: #ddd; cursor: pointer;
+            padding: 5px; font-size: 1rem; opacity: 0; transition: 0.2s;
+        }
+
+        .item:hover .btn-del-task { opacity: 1; }
+        .btn-del-task:hover { color: #e74c3c; }
+
+        /* Progress Bar */
+        .progress-container { margin-top: auto; padding-top: 15px; }
+        .progress-bar { height: 6px; background: #eee; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; transition: width 0.5s ease; }
+        .progress-label { font-size: 0.75rem; color: #888; text-align: right; margin-top: 6px; }
+
+        /* Add Task Input */
+        .add-task-form { display: flex; gap: 8px; margin-top: 15px; }
+        .add-task-form input {
+            flex-grow: 1; padding: 8px; border: 1px solid #eee; border-radius: 6px; font-size: 0.85rem;
+        }
+
+        /* Ghost style per il drag */
+        .sortable-ghost { opacity: 0.4; background: #f0f0f0; border-radius: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Le mie <em>cose</em> da fare</h1>
+    </header>
+
+    <div class="controls">
+        <input type="text" id="cTitle" placeholder="Titolo Categoria">
+        <input type="text" id="cIcon" placeholder="Icona (es. ✨)" style="width: 70px;">
+        <select id="cColor">
+            <option value="#C4623A">Terracotta</option>
+            <option value="#7A9E7E">Salvia</option>
+            <option value="#6B7B8D">Ardesia</option>
+            <option value="#9B8FB5">Lavanda</option>
+            <option value="#C9A84C">Oro</option>
+        </select>
+        <button class="btn" onclick="addCategory()">+ Aggiungi Riquadro</button>
+    </div>
+
+    <div class="board" id="board"></div>
+</div>
+
+<script>
+    let data = JSON.parse(localStorage.getItem('myTavolaData_v2')) || [
+        { id: 1, title: "Università", icon: "📚", color: "#6B7B8D", tasks: [{t: "Studiare Design", d: false}] }
+    ];
+
+    function save() {
+        localStorage.setItem('myTavolaData_v2', JSON.stringify(data));
+        render();
+    }
+
+    function addCategory() {
+        const t = document.getElementById('cTitle').value;
+        const i = document.getElementById('cIcon').value || "📌";
+        const c = document.getElementById('cColor').value;
+        if(!t) return;
+        data.push({ id: Date.now(), title: t, icon: i, color: c, tasks: [] });
+        document.getElementById('cTitle').value = "";
+        save();
+    }
+
+    function deleteCategory(id) {
+        if(confirm("Eliminare questa categoria?")) {
+            data = data.filter(item => item.id !== id);
+            save();
+        }
+    }
+
+    function addTask(id) {
+        const input = document.getElementById(`in-${id}`);
+        const text = input.value.trim();
+        if(!text) return;
+        const cat = data.find(c => c.id === id);
+        cat.tasks.push({ t: text, d: false });
+        input.value = "";
+        save();
+    }
+
+    function deleteTask(catId, taskIndex) {
+        const cat = data.find(c => c.id === catId);
+        cat.tasks.splice(taskIndex, 1);
+        save();
+    }
+
+    function toggleTask(catId, taskIndex) {
+        const cat = data.find(c => c.id === catId);
+        cat.tasks[taskIndex].d = !cat.tasks[taskIndex].d;
+        save();
+    }
+
+    function render() {
+        const board = document.getElementById('board');
+        board.innerHTML = "";
+
+        data.forEach((cat, catIdx) => {
+            const done = cat.tasks.filter(t => t.d).length;
+            const total = cat.tasks.length;
+            const progress = total > 0 ? (done / total) * 100 : 0;
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.id = cat.id;
+            card.style.borderTopColor = cat.color;
+            card.innerHTML = `
+                <div class="card-drag-handle">⠿</div>
+                <div class="card-header">
+                    <div class="card-title-box">
+                        <span class="card-icon">${cat.icon}</span>
+                        <span class="card-title">${cat.title}</span>
+                    </div>
+                    <button class="btn-del-cat" onclick="deleteCategory(${cat.id})">Elimina</button>
+                </div>
+                <ul class="items" data-catid="${cat.id}">
+                    ${cat.tasks.map((t, idx) => `
+                        <li class="item ${t.d ? 'done' : ''}" data-idx="${idx}">
+                            <div class="checkbox" onclick="event.stopPropagation(); toggleTask(${cat.id}, ${idx})">${t.d ? '✓' : ''}</div>
+                            <span class="item-text" onclick="toggleTask(${cat.id}, ${idx})">${t.t}</span>
+                            <button class="btn-del-task" onclick="event.stopPropagation(); deleteTask(${cat.id}, ${idx})">&times;</button>
+                        </li>
+                    `).join('')}
+                </ul>
+                <div class="progress-container">
+                    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%; background:${cat.color}"></div></div>
+                    <div class="progress-label">${done}/${total} completati</div>
+                </div>
+                <div class="add-task-form">
+                    <input type="text" id="in-${cat.id}" placeholder="Aggiungi..." onkeypress="if(event.key==='Enter') addTask(${cat.id})">
+                    <button class="btn" style="padding: 5px 10px" onclick="addTask(${cat.id})">+</button>
+                </div>
+            `;
+            board.appendChild(card);
+
+            // Inizializza Sortable per le voci della lista (Priorità)
+            const el = card.querySelector('.items');
+            Sortable.create(el, {
+                animation: 150,
+                onEnd: function (evt) {
+                    const catId = parseInt(evt.from.dataset.catid);
+                    const category = data.find(c => c.id === catId);
+                    const movedItem = category.tasks.splice(evt.oldIndex, 1)[0];
+                    category.tasks.splice(evt.newIndex, 0, movedItem);
+                    localStorage.setItem('myTavolaData_v2', JSON.stringify(data));
+                    render(); // Renderizziamo per aggiornare gli indici dataset
+                }
+            });
+        });
+
+        // Inizializza Sortable per la Board (Spostamento schede)
+        Sortable.create(board, {
+            animation: 150,
+            handle: '.card-drag-handle',
+            onEnd: function (evt) {
+                const movedCat = data.splice(evt.oldIndex, 1)[0];
+                data.splice(evt.newIndex, 0, movedCat);
+                localStorage.setItem('myTavolaData_v2', JSON.stringify(data));
+            }
+        });
+    }
+
+    render();
+</script>
+</body>
+</html>
